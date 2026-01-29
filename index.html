@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch Me!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            color: white;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-area {
+            position: relative;
+            width: 90vw;
+            height: 70vh;
+            max-width: 800px;
+            max-height: 600px;
+        }
+
+        .character {
+            position: absolute;
+            font-size: 4rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: bounce 1s infinite;
+            user-select: none;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.1); }
+        }
+
+        .character:hover {
+            transform: scale(1.2);
+        }
+
+        .catch-button {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            font-family: inherit;
+            font-weight: bold;
+        }
+
+        .catch-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+
+        .message-box {
+            display: none;
+            text-align: center;
+        }
+
+        .character-with-letter {
+            font-size: 5rem;
+            animation: popIn 0.5s ease;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .letter {
+            background: white;
+            color: #764ba2;
+            padding: 30px 40px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            animation: popIn 0.5s ease 0.3s both;
+        }
+
+        .letter:hover {
+            transform: scale(1.05);
+            box-shadow: 0 25px 70px rgba(0,0,0,0.4);
+        }
+
+        .letter h2 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .letter p {
+            font-size: 1.2rem;
+            color: #999;
+        }
+
+        .revealed-message {
+            display: none;
+            background: white;
+            color: #764ba2;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: popIn 0.5s ease;
+        }
+
+        .revealed-message h2 {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .play-again {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+        }
+
+        .play-again:hover {
+            opacity: 0.9;
+        }
+
+        .attempts {
+            margin-top: 1rem;
+            font-size: 1.2rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="gameScreen">
+            <h1>Can You Catch Me? 🎯</h1>
+            <div class="game-area" id="gameArea">
+                <div class="character" id="character">🐰</div>
+            </div>
+            <div class="attempts" id="attempts">Attempts: 0</div>
+        </div>
+        
+        <div class="message-box" id="messageBox">
+            <div class="character-with-letter">🐰💌</div>
+            <div class="letter" id="letter" onclick="revealMessage()">
+                <h2>You caught me!! 🎉</h2>
+                <p>Click to open the letter...</p>
+            </div>
+        </div>
+
+        <div class="revealed-message" id="revealedMessage">
+            <h2>You're cute! 💕</h2>
+            <button class="play-again" onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const character = document.getElementById('character');
+        const gameArea = document.getElementById('gameArea');
+        const gameScreen = document.getElementById('gameScreen');
+        const messageBox = document.getElementById('messageBox');
+        const revealedMessage = document.getElementById('revealedMessage');
+        const attemptsDisplay = document.getElementById('attempts');
+        
+        let attempts = 0;
+        let catchable = false;
+
+        function getRandomPosition() {
+            const areaRect = gameArea.getBoundingClientRect();
+            const charSize = 64; // approximate character size
+            
+            const maxX = areaRect.width - charSize;
+            const maxY = areaRect.height - charSize;
+            
+            const x = Math.random() * maxX;
+            const y = Math.random() * maxY;
+            
+            return { x, y };
+        }
+
+        function moveCharacter() {
+            const pos = getRandomPosition();
+            character.style.left = pos.x + 'px';
+            character.style.top = pos.y + 'px';
+        }
+
+        character.addEventListener('mouseenter', function() {
+            if (!catchable) {
+                moveCharacter();
+                attempts++;
+                attemptsDisplay.textContent = `Attempts: ${attempts}`;
+                
+                // After 5 attempts, make it catchable
+                if (attempts >= 5) {
+                    catchable = true;
+                    character.style.animation = 'bounce 0.5s infinite';
+                }
+            }
+        });
+
+        character.addEventListener('click', function() {
+            if (catchable) {
+                gameScreen.style.display = 'none';
+                messageBox.style.display = 'block';
+            }
+        });
+
+        function revealMessage() {
+            messageBox.style.display = 'none';
+            revealedMessage.style.display = 'block';
+        }
+
+        function resetGame() {
+            attempts = 0;
+            catchable = false;
+            attemptsDisplay.textContent = 'Attempts: 0';
+            character.style.animation = 'bounce 1s infinite';
+            moveCharacter();
+            gameScreen.style.display = 'block';
+            messageBox.style.display = 'none';
+            revealedMessage.style.display = 'none';
+        }
+
+        // Initialize position
+        moveCharacter();
+    </script>
+</body>
+</html>
